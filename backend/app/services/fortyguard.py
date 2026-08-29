@@ -203,4 +203,31 @@ def generate_heatmap(
         activity_id
     )
 
+    print(
+        "DEBUG: FortyGuard result received"
+    )
+
+    print(
+        "DEBUG: result keys =",
+        result.keys()
+    )
+
+    print(
+        "DEBUG: map_data type =",
+        result.get("map_data", {}).get("type")
+    )
+
+    print(
+        "DEBUG: map_data feature count =",
+        len(
+            result.get(
+                "map_data",
+                {}
+            ).get(
+                "features",
+                []
+            )
+        )
+    )
+
     return result

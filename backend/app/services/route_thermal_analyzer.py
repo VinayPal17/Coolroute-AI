@@ -7,6 +7,31 @@ from app.services.route_thermal import (
 )
 
 
+
+def get_thermal_level(temperature):
+    """
+    Convert weighted temperature into a simple
+    human-readable thermal level.
+
+    These thresholds are presentation labels,
+    not medical or safety classifications.
+    """
+
+    if temperature is None:
+        return "unknown"
+
+    if temperature < 25:
+        return "cool"
+
+    if temperature < 28:
+        return "warm"
+
+    if temperature < 31:
+        return "hot"
+
+    return "very_hot"
+
+
 def analyze_route_thermal(
     route,
     heatmap_features,
@@ -43,10 +68,15 @@ def analyze_route_thermal(
         )
     )
 
+    thermal_level = get_thermal_level(
+        weighted_temperature
+    )
+
     if thermal_result is None:
         return ThermalAnalysis(
             weighted_temperature=weighted_temperature,
             thermal_score=None,
+            thermal_level=None,
             peak_temperature=None,
             hot_distance_m=0.0,
             total_analyzed_distance_m=0.0,
@@ -73,9 +103,7 @@ def analyze_route_thermal(
 
     return ThermalAnalysis(
         weighted_temperature=(
-            thermal_result[
-                "weighted_temperature"
-            ]
+            thermal_result["weighted_temperature"]
         ),
 
         thermal_score=(
@@ -83,15 +111,13 @@ def analyze_route_thermal(
         ),
 
         peak_temperature=(
-            thermal_result[
-                "peak_temperature"
-            ]
+            thermal_result["peak_temperature"]
         ),
 
+        thermal_level=thermal_level,
+
         hot_distance_m=(
-            thermal_result[
-                "hot_distance_m"
-            ]
+            thermal_result["hot_distance_m"]
         ),
 
         total_analyzed_distance_m=(
