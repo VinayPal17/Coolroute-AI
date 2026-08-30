@@ -1,35 +1,35 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import router as route_router
-
+from app.api.routes import router
 
 app = FastAPI(
     title="CoolRoute API",
-    description=(
-        "Thermal-aware intelligent route "
-        "planning powered by FortyGuard."
-    ),
-    version="0.1.0",
+    description="AI-powered thermal-aware route optimization",
+    version="1.0.0",
 )
 
-
-app.include_router(
-    route_router
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
+
+app.include_router(router)
 
 
 @app.get("/")
 def root():
-
     return {
-        "project": "CoolRoute",
-        "status": "running",
+        "name": "CoolRoute API",
+        "status": "online",
     }
 
 
 @app.get("/health")
 def health():
-
     return {
-        "status": "ok",
+        "status": "healthy",
     }
