@@ -1,6 +1,257 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
+import {
+  MapContainer,
+  TileLayer,
+  Polyline,
+  CircleMarker,
+  Popup,
+  useMap,
+} from "react-leaflet";
+import "leaflet/dist/leaflet.css";
 import "./App.css";
+
+const API_URL =
+        import.meta.env.VITE_API_URL || "/api";
+        
+
+function FitMapToRoutes({ routes }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!routes?.length) {
+      return;
+    }
+
+    const points = routes
+      .flatMap((route) => route.geometry || [])
+      .filter(
+        (point) =>
+          Array.isArray(point) &&
+          point.length >= 2 &&
+          Number.isFinite(point[0]) &&
+          Number.isFinite(point[1])
+      )
+      .map(([longitude, latitude]) => [
+        latitude,
+        longitude,
+      ]);
+
+    if (!points.length) {
+      return;
+    }
+
+    map.fitBounds(points, {
+      padding: [35, 35],
+    });
+  }, [map, routes]);
+
+  return null;
+}
+
+
+function RouteMap({
+  routes = [],
+  recommendedRouteId,
+  selectedRouteId,
+}) {
+  const validRoutes = routes.filter(
+    (route) =>
+      Array.isArray(route.geometry) &&
+      route.geometry.length > 1
+  );
+
+  if (!validRoutes.length) {
+    return null;
+  }
+
+  const primaryRoute =
+  validRoutes.find(
+    (route) => route.route_id === recommendedRouteId
+  ) || validRoutes[0];
+
+  const firstPoint = primaryRoute.geometry[0];
+
+  const center = [
+    firstPoint[1],
+    firstPoint[0],
+  ];
+
+  return (
+    <section className="map-card">
+
+      <div className="map-header">
+        <div>
+          <h2>Thermal-Aware Route Map</h2>
+
+          <p>
+            Recommended and alternative routes based on
+            current thermal conditions.
+          </p>
+        </div>
+
+        <div className="map-legend">
+          <span>
+            <i className="legend-recommended"></i>
+            Recommended
+          </span>
+
+          <span>
+            <i className="legend-alternative"></i>
+            Alternative
+          </span>
+        </div>
+      </div>
+
+      <div className="map-container">
+
+        <MapContainer
+          center={center}
+          zoom={15}
+          scrollWheelZoom={true}
+          className="route-map"
+        >
+
+          <TileLayer
+            attribution="&copy; OpenStreetMap contributors"
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+
+          <FitMapToRoutes routes={validRoutes} />
+
+          {validRoutes.map((route) => {
+
+            const isRecommended =
+              route.route_id === recommendedRouteId;
+
+            const isSelected =
+              route.route_id === selectedRouteId;  
+
+            const positions = route.geometry.map(
+              ([longitude, latitude]) => [
+                latitude,
+                longitude,
+              ]
+            );
+
+            return (
+              <Polyline
+                key={route.route_id}
+                positions={positions}
+                pathOptions={{
+                  color: isRecommended
+                      ? "#0e323d"
+                      : isSelected
+                      ? "#2cad87"
+                      : "#78909c",
+
+
+                  weight: isRecommended || isSelected
+                    ? 7
+                    : 4,
+
+                  opacity: isRecommended || isSelected
+                    ? 0.95
+                    : 0.55,
+                }}
+              >
+                <Popup>
+                  <strong>
+                    {isRecommended
+                      ? "⭐ AI Recommended Route"
+                      : "Alternative Route"}
+                  </strong>
+
+                  <br />
+
+                  <strong>{route.route_id}</strong>
+
+                  <br />
+
+                  Distance:{" "}
+                  {(route.distance_m / 1000).toFixed(2)} km
+
+                  <br />
+
+                  Time:{" "}
+                  {route.duration_min.toFixed(2)} min
+
+                  <br />
+
+                  Temperature:{" "}
+                  {route.thermal.weighted_temperature.toFixed(2)}°C
+
+                  <br />
+
+                  Thermal score:{" "}
+                  {route.thermal.thermal_score.toFixed(2)}/100
+                </Popup>
+              </Polyline>
+            );
+          })}
+
+          {/* Starting point */}
+
+          <CircleMarker
+            center={center}
+            radius={8}
+            pathOptions={{
+              color: "#173b46",
+              fillColor: "#ffffff",
+              fillOpacity: 1,
+              weight: 4,
+            }}
+          >
+            <Popup>
+              <strong>Start</strong>
+              <br />
+              Route begins here.
+            </Popup>
+          </CircleMarker>
+
+
+          {/* Destination */}
+
+          {(() => {
+
+            const lastRoute =
+              validRoutes[0];
+
+            const lastPoint =
+              primaryRoute.geometry[
+                primaryRoute.geometry.length - 1
+              ];
+
+            return (
+              <CircleMarker
+                center={[
+                  lastPoint[1],
+                  lastPoint[0],
+                ]}
+                radius={8}
+                pathOptions={{
+                  color: "#2cad87",
+                  fillColor: "#ffffff",
+                  fillOpacity: 1,
+                  weight: 4,
+                }}
+              >
+                <Popup>
+                  <strong>Destination</strong>
+                  <br />
+                  Route ends here.
+                </Popup>
+              </CircleMarker>
+            );
+
+          })()}
+
+        </MapContainer>
+
+      </div>
+    </section>
+  );
+}
 
 function App() {
   const [start, setStart] = useState("-74.016484, 40.706618");
@@ -13,6 +264,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [selectedRouteId, setSelectedRouteId] = useState(null);
 
   const findCoolRoute = async () => {
     setLoading(true);
@@ -39,18 +291,21 @@ function App() {
       }
 
       const response = await axios.post(
-        "/api/route",
+        `${API_URL}/route`,
         {
           start: startCoords,
           end: endCoords,
           vehicle,
           priority,
           max_extra_minutes: Number(maxExtraMinutes),
-          departure: "2026-08-25T12:00:00",
+          departure: "2026-08-29T12:00:00",
         }
       );
 
       setResult(response.data);
+      setSelectedRouteId(
+      response.data.recommended_route?.route_id || null
+      );
     } catch (err) {
       console.error(err);
 
@@ -140,7 +395,6 @@ function App() {
               >
                 <option value="walking">🚶 Walking</option>
                 <option value="bicycle">🚲 Bicycle</option>
-                <option value="motorcycle">🏍 Motorcycle</option>
                 <option value="car">🚗 Car</option>
                 <option value="truck">🚚 Truck</option>
               </select>
@@ -296,6 +550,25 @@ function App() {
               </div>
             </section>
 
+            {/* <RouteMap
+              routes={result.routes}
+              recommendedRouteId={recommended.route_id}
+              selectedRouteId={selectedRouteId}
+              startCoords={start
+                .split(",")
+                .map((value) => Number(value.trim()))}
+              endCoords={end
+                .split(",")
+                .map((value) => Number(value.trim()))}
+              onSelectRoute={setSelectedRouteId}
+            />             */}
+
+            <RouteMap
+              routes={result.routes}
+              recommendedRouteId={recommended.route_id}
+              selectedRouteId={selectedRouteId}
+            />            
+
             {/* Route comparison */}
             <section className="routes-card">
               <div className="card-title">
@@ -307,23 +580,34 @@ function App() {
 
               <div className="route-list">
                 {result.routes?.map((route) => (
-                  <div
-                    className={`route-row ${
-                      route.route_id === recommended.route_id
-                        ? "selected"
-                        : ""
-                    }`}
-                    key={route.route_id}
-                  >
+                    <div
+                      className={`route-row ${
+                        route.route_id === recommended.route_id
+                          ? "selected"
+                          : ""
+                      } ${
+                        route.route_id === selectedRouteId
+                          ? "map-selected"
+                          : ""
+                      }`}
+                      key={route.route_id}
+                      onClick={() => setSelectedRouteId(route.route_id)}
+                    >
+                      
                     <div className="route-name">
-                      {route.route_id ===
-                        recommended.route_id && (
+                      {route.route_id === recommended.route_id && (
                         <span className="recommended-dot">
                           ✓
                         </span>
                       )}
 
                       <strong>{route.route_id}</strong>
+
+                      {route.route_id === selectedRouteId && (
+                        <span className="selected-label">
+                          Selected
+                        </span>
+                      )}
                     </div>
 
                     <div>

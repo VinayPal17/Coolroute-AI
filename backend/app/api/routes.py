@@ -153,15 +153,41 @@ def get_thermal_level(temperature):
 
 def serialize_route_geometry(geometry):
     """
-    Convert route geometry into JSON-safe [longitude, latitude]
-    coordinate pairs for the frontend map.
+    Convert route geometry into JSON-safe
+    [longitude, latitude] coordinate pairs.
     """
 
     if geometry is None:
         return []
 
+    # ------------------------------------------
+    # GeoJSON geometry object
+    # ------------------------------------------
+
+    if isinstance(geometry, dict):
+
+        coordinates = geometry.get("coordinates")
+
+        if coordinates is None:
+            raise ValueError(
+                "Route geometry dictionary does not "
+                "contain 'coordinates'."
+            )
+
+        return [
+            [
+                round(float(point[0]), 6),
+                round(float(point[1]), 6),
+            ]
+            for point in coordinates
+        ]
+
+    # ------------------------------------------
     # Shapely LineString
+    # ------------------------------------------
+
     if hasattr(geometry, "coords"):
+
         return [
             [
                 round(float(lon), 6),
@@ -170,8 +196,12 @@ def serialize_route_geometry(geometry):
             for lon, lat in geometry.coords
         ]
 
-    # Already a list/tuple of coordinate pairs
+    # ------------------------------------------
+    # Already serialized coordinate list
+    # ------------------------------------------
+
     if isinstance(geometry, (list, tuple)):
+
         return [
             [
                 round(float(point[0]), 6),
@@ -183,8 +213,7 @@ def serialize_route_geometry(geometry):
     raise ValueError(
         f"Unsupported route geometry type: "
         f"{type(geometry).__name__}"
-    )        
-
+    )
 
 @router.post("/route")
 def calculate_route(
