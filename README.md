@@ -17,6 +17,24 @@ Built for the **FortyGuard Hackathon**.
 
 ---
 
+## 🚀 Live Demo
+
+### 🌐 Web Application
+
+**[Try CoolRoute AI →](https://coolroute-ai-six.vercel.app)**
+
+Experience AI-powered thermal-aware route planning directly in your browser.
+
+### ⚡ Backend API
+
+**[CoolRoute API — Swagger UI →](https://coolroute-ai-1.onrender.com/docs)**
+
+Explore and test the CoolRoute FastAPI endpoints through the interactive Swagger documentation.
+
+> **Note:** The frontend is deployed on Vercel and the backend API is deployed on Render.
+
+---
+
 # 🚀 Problem
 
 Traditional navigation systems primarily optimize for:
