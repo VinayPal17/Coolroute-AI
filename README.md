@@ -35,6 +35,28 @@ Explore and test the CoolRoute FastAPI endpoints through the interactive Swagger
 
 ---
 
+## 🖥️ Application Screenshots
+
+### Route Planning Dashboard
+
+The main interface allows users to enter their origin and destination and choose vehicle type, route priority, and maximum acceptable extra travel time.
+
+![CoolRoute Dashboard](screenshots/dashboard.png)
+
+### Thermal-Aware Route Map
+
+CoolRoute visualizes the recommended and alternative routes on an interactive OpenStreetMap-based map.
+
+![Thermal-Aware Route Map](screenshots/route-map.png)
+
+### AI Route Recommendation
+
+The application compares eligible routes using travel time, distance, and thermal conditions before presenting the AI-recommended route.
+
+![CoolRoute Route Comparison](screenshots/route-comparison.png)
+
+---
+
 # 🚀 Problem
 
 Traditional navigation systems primarily optimize for:
